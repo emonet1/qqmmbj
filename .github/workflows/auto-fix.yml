@@ -32,31 +32,42 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Install dependencies
         run: pip install requests
 
-      - name: Validate AI fix script exists
+      - name: Validate required secrets
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PERSONAL_ACCESS_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
         run: |
-          test -f .github/scripts/ai_fix.py
+          test -n "${OPENAI_API_KEY}" || { echo "Missing secret: OPENAI_API_KEY"; exit 1; }
+          test -n "${PERSONAL_ACCESS_TOKEN}" || { echo "Missing secret: PERSONAL_ACCESS_TOKEN"; exit 1; }
+
+      - name: Validate AI fix script exists
+        run: test -f .github/scripts/ai_fix.py
 
       - name: Validate AI fix script syntax
-        run: |
-          python -m py_compile .github/scripts/ai_fix.py
+        run: python -m py_compile .github/scripts/ai_fix.py
 
       - name: Run Codex fix workflow
         env:
+          PYTHONUNBUFFERED: "1"
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5.4' }}
           OPENAI_REVIEW_MODEL: ${{ vars.OPENAI_REVIEW_MODEL || 'gpt-5.4' }}
+          OPENAI_API_URL: ${{ vars.OPENAI_API_URL || 'https://api.openai.com/v1/responses' }}
+          OPENAI_REASONING_EFFORT: ${{ vars.OPENAI_REASONING_EFFORT || '' }}
+          OPENAI_MAX_PROMPT_CHARS: ${{ vars.OPENAI_MAX_PROMPT_CHARS || '120000' }}
+          OPENAI_TIMEOUT_SECONDS: ${{ vars.OPENAI_TIMEOUT_SECONDS || '90' }}
           GITHUB_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
-          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_BODY: ${{ github.event.comment.body || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python .github/scripts/ai_fix.py
 
