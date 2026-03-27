@@ -40,8 +40,8 @@ jobs:
           STAT=$(git diff --shortstat "origin/${BASE_REF}...HEAD" 2>/dev/null || echo "")
           echo "Git stats: $STAT"
 
-          INS=$(echo "$STAT" | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+' | head -n 1)
-          DEL=$(echo "$STAT" | grep -oE '[0-9]+ deletion' | grep -oE '[0-9]+' | head -n 1)
+          INS=$(echo "$STAT" | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+' | head -n 1 || true)
+          DEL=$(echo "$STAT" | grep -oE '[0-9]+ deletion' | grep -oE '[0-9]+' | head -n 1 || true)
           INS=${INS:-0}
           DEL=${DEL:-0}
           TOTAL=$((INS + DEL))
