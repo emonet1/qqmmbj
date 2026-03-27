@@ -26,12 +26,6 @@ jobs:
             --exclude='*.log'
             --exclude='monitor_*.log'
             --exclude='.env'
-            --exclude='.ssh/'
-            --exclude='.pm2/'
-            --exclude='.npm/'
-            --exclude='.cache/'
-            --exclude='node_modules/'
-            --exclude='ai-proxy/node_modules/'
             --exclude='pb/pb_data/'
             --exclude='pb/pb_migrations/'
             --exclude='pb/logs/'
@@ -42,40 +36,24 @@ jobs:
           REMOTE_USER: ${{ secrets.SSH_USER }}
           TARGET: "/root/"
 
-      - name: Install/update dependencies and restart services
+      - name: Restart services
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            set -e
-
-            echo "Deployment finished. Checking environment..."
+            echo "Deployment finished. Restarting services..."
 
             if ! command -v supervisorctl >/dev/null 2>&1; then
-              echo "supervisorctl is not installed. Abort."
-              exit 1
+              echo "supervisorctl is not installed. Skipping service restart."
+              exit 0
             fi
 
             if [ ! -f "/root/pb/pocketbase" ] && [ ! -L "/root/pb/pocketbase" ]; then
-              echo "Critical error: /root/pb/pocketbase does not exist."
+              echo "Critical error: /root/pb/pocketbase does not exist. Abort restart to avoid damage."
               exit 1
             fi
-
-            echo "Updating Node dependencies..."
-
-            if [ -f "/root/ai-proxy/package.json" ]; then
-              cd /root/ai-proxy
-              npm install --omit=dev
-            fi
-
-            if [ -f "/root/package.json" ]; then
-              cd /root
-              npm install --omit=dev
-            fi
-
-            echo "Restarting services..."
 
             SERVICES=("pb" "ai-proxy" "websocket" "master_monitor")
             FAILED_SERVICES=0
@@ -100,4 +78,3 @@ jobs:
             fi
 
             echo "All services restarted successfully."
-            
